@@ -23,10 +23,7 @@
             "windows": {
                 "runtimeExecutable": "${workspaceFolder}/node_modules/.bin/electron.cmd"
             },
-            "args": [
-                ".",
-                "--remote-debugging-port=9222"
-            ],
+            "args": [ ".", "--remote-debugging-port=9222" ],
             "outputCapture": "std",
             "console": "integratedTerminal",
             "presentation": {

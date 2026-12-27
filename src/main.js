@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, dialog, protocol, net, shell, nativeImage } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, protocol, net, shell, nativeImage, screen } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { autoUpdater } = require('electron-updater');
@@ -108,13 +108,37 @@ function setupAutoUpdater() {
 
 function createWindow() {
     const settings = loadSettings();
-    const windowState = settings.windowState || {
+    const savedState = settings && settings.windowState && typeof settings.windowState === 'object'
+        ? settings.windowState
+        : {};
+    const windowState = {
         width: 1200,
         height: 800,
         x: undefined,
         y: undefined,
-        isMaximized: false
+        isMaximized: false,
+        ...savedState
     };
+
+    if (!Number.isFinite(windowState.width) || windowState.width <= 0) {
+        windowState.width = 1200;
+    }
+    if (!Number.isFinite(windowState.height) || windowState.height <= 0) {
+        windowState.height = 800;
+    }
+    if (Number.isFinite(windowState.x) && Number.isFinite(windowState.y)) {
+        const isOnDisplay = screen.getAllDisplays().some((display) =>
+            windowState.x < display.bounds.x + display.bounds.width &&
+            windowState.x + windowState.width > display.bounds.x &&
+            windowState.y < display.bounds.y + display.bounds.height &&
+            windowState.y + windowState.height > display.bounds.y
+        );
+        if (!isOnDisplay) {
+            const area = screen.getPrimaryDisplay().workArea;
+            windowState.x = area.x + Math.max(0, Math.floor((area.width - windowState.width) / 2));
+            windowState.y = area.y + Math.max(0, Math.floor((area.height - windowState.height) / 2));
+        }
+    }
 
     mainWindow = new BrowserWindow({
         width: windowState.width,
@@ -130,6 +154,30 @@ function createWindow() {
         autoHideMenuBar: true
     });
 
+    let bounds = mainWindow.getBounds();
+    mainWindow.on('resize', () => {
+        if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
+            bounds = mainWindow.getBounds();
+        }
+    });
+    mainWindow.on('move', () => {
+        if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
+            bounds = mainWindow.getBounds();
+        }
+    });
+
+    mainWindow.on('close', () => {
+        if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
+            bounds = mainWindow.getBounds();
+        }
+        saveSettings({
+            windowState: {
+                ...bounds,
+                isMaximized: mainWindow.isMaximized()
+            }
+        });
+    });
+
     if (windowState.isMaximized) {
         mainWindow.maximize();
     }
@@ -139,20 +187,6 @@ function createWindow() {
 
     // Remove menu
     mainWindow.setMenu(null);
-
-    mainWindow.on('close', () => {
-        const bounds = mainWindow.getBounds();
-        const isMaximized = mainWindow.isMaximized();
-        saveSettings({
-            windowState: {
-                width: bounds.width,
-                height: bounds.height,
-                x: bounds.x,
-                y: bounds.y,
-                isMaximized: isMaximized
-            }
-        });
-    });
 }
 
 app.on('ready', function () {

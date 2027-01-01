@@ -154,21 +154,21 @@ function createWindow() {
         autoHideMenuBar: true
     });
 
-    let bounds = mainWindow.getBounds();
+    let bounds = correctBounds(mainWindow.getBounds(), mainWindow);
     mainWindow.on('resize', () => {
         if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
-            bounds = mainWindow.getBounds();
+            bounds = correctBounds(mainWindow.getBounds(), mainWindow);
         }
     });
     mainWindow.on('move', () => {
         if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
-            bounds = mainWindow.getBounds();
+            bounds = correctBounds(mainWindow.getBounds(), mainWindow);
         }
     });
 
     mainWindow.on('close', () => {
         if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
-            bounds = mainWindow.getBounds();
+            bounds = correctBounds(mainWindow.getBounds(), mainWindow);
         }
         saveSettings({
             windowState: {
@@ -178,6 +178,9 @@ function createWindow() {
         });
     });
 
+    mainWindow.setBounds({ 
+        x: windowState.x, y: windowState.y, width: windowState.width, height: windowState.height 
+    });
     if (windowState.isMaximized) {
         mainWindow.maximize();
     }
@@ -187,6 +190,44 @@ function createWindow() {
 
     // Remove menu
     mainWindow.setMenu(null);
+}
+
+function correctBounds(rect, win) {
+    if (process.platform !== 'win32') {
+        return rect;
+    }
+
+    const scale = screen.getDisplayMatching(rect).scaleFactor;
+    if (!Number.isFinite(scale) || Number.isInteger(scale)) {
+        return rect;
+    }
+
+    const expectedGetBounds = (win, rect) => {
+        return screen.screenToDipRect(win, screen.dipToScreenRect(win, rect));
+    };
+    const r = rect.x + rect.width;
+    const b = rect.y + rect.height;
+    const matchX = (cx) => {
+        return expectedGetBounds(win, { x: cx, y: rect.y, width: r - cx, height: rect.height }).x === rect.x;
+    };
+    const matchY = (cy) => {
+        return expectedGetBounds(win, { x: rect.x, y: cy, width: rect.width, height: b - cy }).y === rect.y;
+    };
+    const x = matchX(rect.x) ? rect.x : (matchX(rect.x + 1) ? rect.x + 1 : rect.x);
+    const y = matchY(rect.y) ? rect.y : (matchY(rect.y + 1) ? rect.y + 1 : rect.y);
+    const matchR = (cr) => {
+        const e = expectedGetBounds(win, { x: cr, y: y, width: r - cr, height: b - y });
+        return e.x + e.width === r;
+    };
+    const matchB = (cb) => {
+        const e = expectedGetBounds(win, { x: x, y: cb, width: r - x, height: b - cb });
+        return e.y + e.height === b;
+    };
+    const nr = matchR(r) ? r : (matchR(r - 1) ? r - 1 : r);
+    const nb = matchB(b) ? b : (matchB(b - 1) ? b - 1 : b);
+    const w = Math.max(1, nr - x);
+    const h = Math.max(1, nb - y);
+    return { x: x, y: y, width: w, height: h };
 }
 
 app.on('ready', function () {

@@ -154,7 +154,9 @@ function createWindow() {
         autoHideMenuBar: true
     });
 
-    let bounds = correctBounds(mainWindow.getBounds(), mainWindow);
+    let bounds = { 
+        x: windowState.x, y: windowState.y, width: windowState.width, height: windowState.height 
+    };
     mainWindow.on('resize', () => {
         if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
             bounds = correctBounds(mainWindow.getBounds(), mainWindow);
@@ -165,7 +167,6 @@ function createWindow() {
             bounds = correctBounds(mainWindow.getBounds(), mainWindow);
         }
     });
-
     mainWindow.on('close', () => {
         if (!mainWindow.isMaximized() && !mainWindow.isMinimized()) {
             bounds = correctBounds(mainWindow.getBounds(), mainWindow);

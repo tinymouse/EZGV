@@ -216,11 +216,11 @@ function correctBounds(rect, win) {
     const x = matchX(rect.x) ? rect.x : (matchX(rect.x + 1) ? rect.x + 1 : rect.x);
     const y = matchY(rect.y) ? rect.y : (matchY(rect.y + 1) ? rect.y + 1 : rect.y);
     const matchR = (cr) => {
-        const e = expectedGetBounds(win, { x: cr, y: y, width: r - cr, height: b - y });
+        const e = expectedGetBounds(win, { x: x, y: y, width: cr - x, height: b - y });
         return e.x + e.width === r;
     };
     const matchB = (cb) => {
-        const e = expectedGetBounds(win, { x: x, y: cb, width: r - x, height: b - cb });
+        const e = expectedGetBounds(win, { x: x, y: y, width: r - x, height: cb - y });
         return e.y + e.height === b;
     };
     const nr = matchR(r) ? r : (matchR(r - 1) ? r - 1 : r);
